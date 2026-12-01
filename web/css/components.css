@@ -281,6 +281,36 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
   gap: 16px;
 }
 
+.card-compare-button { margin-inline-start: 8px; }
+.card-compare-button[aria-pressed="true"] { color: var(--text); border-color: currentColor; }
+.card-compare-controls { margin-top: 8px; }
+.card-compare-controls select { margin-inline-end: 8px; }
+
+#calc-large { container-type: inline-size; }
+
+.calc-slots.is-comparing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, auto) minmax(0, 1fr);
+}
+.is-comparing .compare-left { grid-column: 1; grid-row: 1; }
+.is-comparing .compare-right { grid-column: 3; grid-row: 1; }
+.is-comparing .card-difference { grid-column: 2; grid-row: 1; align-self: end; }
+.is-comparing .calc-slot .card { max-width: 100%; }
+.card-difference .result-row { gap: 8px; flex-wrap: wrap; }
+.is-comparing .setting-row { flex-wrap: wrap; }
+
+@container (max-width: 760px) {
+  .calc-slots.is-comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .is-comparing .compare-right { grid-column: 2; }
+  .is-comparing .card-difference { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@container (max-width: 540px) {
+  .calc-slots.is-comparing { grid-template-columns: minmax(0, 1fr); }
+  .is-comparing .compare-right { grid-column: 1; grid-row: 2; }
+  .is-comparing .card-difference { grid-row: 3; }
+}
+
 .slot-remove-btn {
   position: absolute;
   top: -10px;
