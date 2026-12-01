@@ -290,12 +290,11 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
 
 .calc-slots.is-comparing {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(145px, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) minmax(145px, max-content) minmax(0, max-content);
 }
 .is-comparing .compare-left { grid-column: 1; grid-row: 1; }
 .is-comparing .compare-right { grid-column: 3; grid-row: 1; }
 .is-comparing .card-difference { grid-column: 2; grid-row: 1; align-self: end; }
-.is-comparing .calc-slot .card { max-width: 100%; }
 .card-difference .result-row { gap: 8px; flex-wrap: wrap; }
 .is-comparing .setting-row { flex-wrap: wrap; }
 
