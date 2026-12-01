@@ -442,7 +442,11 @@ function buildTurbineTab(el, data, calcFn, canCompare = false) {
   const rightSelect = document.createElement("select");
   leftSelect.setAttribute("aria-label", t("card_compare_left"));
   rightSelect.setAttribute("aria-label", t("card_compare_right"));
-  controls.append(leftSelect, rightSelect);
+  const swapBtn = document.createElement("button");
+  swapBtn.type = "button";
+  swapBtn.className = "slot-add-btn";
+  swapBtn.textContent = t("card_compare_swap");
+  controls.append(leftSelect, rightSelect, swapBtn);
   const difference = document.createElement("div");
   difference.className = "card card-difference";
   difference.hidden = true;
@@ -501,6 +505,12 @@ function buildTurbineTab(el, data, calcFn, canCompare = false) {
   compareBtn.addEventListener("click", () => { comparing = !comparing; update(); });
   leftSelect.addEventListener("change", update);
   rightSelect.addEventListener("change", update);
+  swapBtn.addEventListener("click", () => {
+    const left = leftSelect.value;
+    leftSelect.value = rightSelect.value;
+    rightSelect.value = left;
+    update();
+  });
 }
 
 function buildCompareTab(el, data) {

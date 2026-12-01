@@ -286,6 +286,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
 .card-compare-button[aria-pressed="true"] { color: var(--text); border-color: currentColor; }
 .card-compare-controls { margin-top: 8px; }
 .card-compare-controls select { margin-inline-end: 8px; }
+.card-compare-controls button { margin-top: 0; }
 
 #calc-large { container-type: inline-size; }
 
