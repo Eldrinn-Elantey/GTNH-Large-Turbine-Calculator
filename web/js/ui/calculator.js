@@ -386,8 +386,7 @@ function buildSlot(slotsEl, data, calcFn, removable, saved, onChange, id) {
 
 function formatDifference(value, unit, decimals = 0) {
   if (!Number.isFinite(value)) return "—";
-  const rounded = Number(value.toFixed(decimals));
-  return `${rounded > 0 ? "+" : ""}${rounded.toLocaleString(undefined, { maximumFractionDigits: decimals })} ${unit}`;
+  return `${value > 0 ? "+" : ""}${value.toLocaleString(undefined, { maximumFractionDigits: decimals })} ${unit}`;
 }
 
 function renderDifference(el, left, right) {
@@ -404,9 +403,11 @@ function renderDifference(el, left, right) {
     ["result_durability", left.durability - right.durability, ""],
     ["result_lifetime", (left.lifetime - right.lifetime) / 86400, t("card_compare_days"), 2],
   ];
-  rows.forEach(([label, delta, unit, decimals]) => {
-    const row = makeResultRow(t(label), "");
-    row.setValue(formatDifference(delta, unit, decimals).trim());
+  rows.forEach(([label, delta, unit, decimals = 0]) => {
+    const rounded = Number.isFinite(delta) ? Number(delta.toFixed(decimals)) + 0 : NaN;
+    const color = rounded > 0 ? "green" : rounded < 0 ? "red" : "";
+    const row = makeResultRow(t(label), color);
+    row.setValue(formatDifference(rounded, unit, decimals).trim());
     el.appendChild(row);
   });
 }

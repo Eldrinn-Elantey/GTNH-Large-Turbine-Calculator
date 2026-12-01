@@ -169,6 +169,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
 .result-label { color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .result-value { font-weight: bold; }
 .result-value.green  { color: var(--green); }
+.result-value.red    { color: var(--red); }
 .result-value.yellow { color: var(--yellow); }
 .result-value.cyan   { color: var(--cyan); }
 .result-value.muted   { color: var(--muted); }
