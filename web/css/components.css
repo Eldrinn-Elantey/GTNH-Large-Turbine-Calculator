@@ -300,6 +300,24 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
 .card-difference .result-row { gap: 8px; flex-wrap: wrap; }
 .is-comparing .setting-row { flex-wrap: wrap; }
 
+.card-setting-link {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 5px;
+  background: transparent;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.card-setting-link[aria-pressed="true"] {
+  border-color: var(--cyan);
+  background: var(--card);
+  filter: none;
+  opacity: 1;
+}
+.card-setting-link:disabled { cursor: default; opacity: 0.3; }
+
 @container (max-width: 760px) {
   .calc-slots.is-comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .is-comparing .compare-right { grid-column: 2; }

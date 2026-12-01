@@ -54,13 +54,15 @@ function makeToggle(options, onChange, selected = options[0]) {
     btn.className = "toggle-btn" + (opt === selected ? " active" : "");
     btn.textContent = opt;
     btn.addEventListener("click", () => {
-      group.querySelectorAll(".toggle-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
+      group.setValue(opt);
       onChange(opt);
     });
     group.appendChild(btn);
   });
   group.getValue = () => group.querySelector(".toggle-btn.active").textContent;
+  group.setValue = value => {
+    group.querySelectorAll(".toggle-btn").forEach(button => button.classList.toggle("active", button.textContent === value));
+  };
   return group;
 }
 
@@ -132,7 +134,7 @@ function buildTurbineCard(fuelMap, calcFn, sharedState, saved = {}, onChange = (
     modeRow.innerHTML = `<span class="setting-label">${t("label_mode")}</span>`;
     const modeToggle = makeToggle(["Tight", "Loose"], val => {
       tabState[key].mode = val;
-      recalc(key);
+      recalc(key, "mode");
     }, tabState[key].mode);
     modeRow.appendChild(modeToggle);
     modeRow.appendChild(makeModeHint());
@@ -144,7 +146,7 @@ function buildTurbineCard(fuelMap, calcFn, sharedState, saved = {}, onChange = (
     fuelRow.innerHTML = `<span class="setting-label">${t("label_fuel")}</span>`;
     const fuelSel = document.createElement("select");
     populateSelect(fuelSel, fuelMap[key].map(f => f.name), tabState[key].fuel);
-    fuelSel.addEventListener("change", () => { tabState[key].fuel = fuelSel.value; recalc(key); });
+    fuelSel.addEventListener("change", () => { tabState[key].fuel = fuelSel.value; recalc(key, "fuel"); });
     fuelRow.appendChild(fuelSel);
     panel.appendChild(fuelRow);
 
@@ -155,7 +157,7 @@ function buildTurbineCard(fuelMap, calcFn, sharedState, saved = {}, onChange = (
     const flowToggle = makeToggle(["Optimal", "Manual"], val => {
       tabState[key].flow = val;
       manualInput.style.display = val === "Manual" ? "inline" : "none";
-      recalc(key);
+      recalc(key, "flow");
     }, tabState[key].flow);
     const manualInput = document.createElement("input");
     manualInput.type = "number";
@@ -163,7 +165,7 @@ function buildTurbineCard(fuelMap, calcFn, sharedState, saved = {}, onChange = (
     manualInput.value = tabState[key].manualFlow;
     manualInput.style.display = tabState[key].flow === "Manual" ? "inline" : "none";
     manualInput.style.marginLeft = "8px";
-    manualInput.addEventListener("input", () => { tabState[key].manualFlow = manualInput.value; recalc(key); });
+    manualInput.addEventListener("input", () => { tabState[key].manualFlow = manualInput.value; recalc(key, "flow"); });
     flowRow.appendChild(flowToggle);
     flowRow.appendChild(manualInput);
     panel.appendChild(flowRow);
@@ -185,54 +187,76 @@ function buildTurbineCard(fuelMap, calcFn, sharedState, saved = {}, onChange = (
     };
 
     // Lifetime unit toggle — default days
-    let lifetimeUnit = LIFETIME_UNITS.find(unit => unit.label === tabState[key].lifetime);
     const lifetimeRow = rows.lifetime;
-    const unitToggle = document.createElement("div");
-    unitToggle.className = "toggle-group";
+    const unitToggle = makeToggle(LIFETIME_UNITS.map(unit => unit.label), value => {
+      tabState[key].lifetime = value;
+      recalc(key, "lifetime");
+    }, tabState[key].lifetime);
     unitToggle.style.cssText = "margin-left:8px;transform:scale(0.85);transform-origin:right center;";
-    LIFETIME_UNITS.forEach(u => {
-      const btn = document.createElement("button");
-      btn.className = "toggle-btn" + (u === lifetimeUnit ? " active" : "");
-      btn.textContent = u.label;
-      btn.addEventListener("click", () => {
-        lifetimeUnit = u;
-        tabState[key].lifetime = u.label;
-        unitToggle.querySelectorAll(".toggle-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        recalc(key);
-      });
-      unitToggle.appendChild(btn);
-    });
-    // Insert unit toggle into the lifetime row label area
-    lifetimeRow.querySelector(".result-label").appendChild(unitToggle);
+    const lifetimeLabel = lifetimeRow.querySelector(".result-label");
+    lifetimeLabel.appendChild(unitToggle);
 
     Object.values(rows).forEach(r => panel.appendChild(r));
 
-    panels[key] = { el: panel, fuelSel, rows, getLifetimeUnit: () => lifetimeUnit };
+    panels[key] = {
+      el: panel, fuelSel, rows, modeToggle, flowToggle, manualInput, unitToggle,
+      anchors: { fuel: fuelRow, mode: modeRow, flow: flowRow, lifetime: lifetimeLabel },
+    };
     card.appendChild(panel);
   });
 
   // --- Tab click handlers ---
+  const tabs = {};
   TYPES.forEach(({ key, label }) => {
     const tab = document.createElement("div");
     tab.className = `fuel-tab ${key}` + (key === activeType ? " active" : "");
     tab.textContent = label;
+    tabs[key] = tab;
     tab.addEventListener("click", () => {
-      activeType = key;
-      tabBar.querySelectorAll(".fuel-tab").forEach(t => t.classList.remove("active"));
-      tab.classList.add("active");
-      Object.entries(panels).forEach(([k, p]) => p.el.classList.toggle("hidden", k !== key));
-      recalc(key);
+      selectType(key);
+      recalc(key, "type");
     });
     tabBar.appendChild(tab);
   });
 
   card.insertBefore(tabBar, card.firstChild);
 
-  function recalc(type) {
+  function selectType(type) {
+    activeType = type;
+    Object.entries(tabs).forEach(([key, tab]) => tab.classList.toggle("active", key === type));
+    Object.entries(panels).forEach(([key, panel]) => panel.el.classList.toggle("hidden", key !== type));
+  }
+
+  card.linkAnchor = field => panels[activeType].anchors[field];
+
+  card.copySetting = (field, source) => {
+    const from = source.tabs[source.activeType];
+    if (field === "fuel") selectType(source.activeType);
+    const current = tabState[activeType];
+    const panel = panels[activeType];
+    switch (field) {
+      case "fuel":
+        panel.fuelSel.value = current.fuel = from.fuel;
+        break;
+      case "mode":
+        panel.modeToggle.setValue(current.mode = from.mode);
+        break;
+      case "flow":
+        if (activeType !== source.activeType) return;
+        panel.flowToggle.setValue(current.flow = from.flow);
+        panel.manualInput.style.display = from.flow === "Manual" ? "inline" : "none";
+        if (from.flow === "Manual") panel.manualInput.value = current.manualFlow = from.manualFlow;
+        break;
+      case "lifetime":
+        panel.unitToggle.setValue(current.lifetime = from.lifetime);
+        break;
+    }
+  };
+
+  function recalc(type, field) {
     card.result = null;
     calculate(type);
-    onChange();
+    onChange(field);
   }
 
   function calculate(type) {
@@ -245,7 +269,8 @@ function buildTurbineCard(fuelMap, calcFn, sharedState, saved = {}, onChange = (
     const manualFlow = isManual ? parseFloat(st.manualFlow) || 1000 : null;
 
     const r = calcFn(type, sharedState.rotor, sharedState.size, st.mode, f.name, f.eu_l, manualFlow);
-    const { rows, getLifetimeUnit } = panels[type];
+    const { rows } = panels[type];
+    const lifetimeUnit = LIFETIME_UNITS.find(unit => unit.label === st.lifetime);
     const flowUnit = type === "plasma" ? "L/s" : "L/t";
     rows.optFlow.style.display  = isManual ? "none" : "";
     rows.optOutput.style.display = isManual ? "none" : "";
@@ -259,19 +284,19 @@ function buildTurbineCard(fuelMap, calcFn, sharedState, saved = {}, onChange = (
     rows.effOutput.setValue(`${formatNumber(r.effOutput)} EU/t`);
     rows.rotorEff.setValue(`${(r.rotorEff * 100).toFixed(1)}%`);
     rows.durability.setValue(formatNumber(r.durability));
-    rows.lifetime.setValue(formatLifetime(r.lifetime, getLifetimeUnit()));
+    rows.lifetime.setValue(formatLifetime(r.lifetime, lifetimeUnit));
     card.result = {
-      type, fuel: f.name, isManual, flowUnit,
+      type, fuel: f.name, isManual, flowUnit, dynamoTier: sharedState.dynamoTier,
       flow: isManual ? r.effFlow : r.optFlow,
       output: isManual ? r.effOutput : r.optOutput,
       efficiency: r.rotorEff * 100,
       durability: r.durability,
-      lifetime: r.lifetime,
+      lifetime: r.lifetime, lifetimeUnit,
     };
   }
 
   // Recalc currently visible tab
-  card.recalc = () => recalc(activeType);
+  card.recalc = field => recalc(activeType, field);
 
   return card;
 }
@@ -304,7 +329,7 @@ function buildSharedSettings(rotors, onChange, saved = {}) {
   rotorRow.innerHTML = `<span class="setting-label">${t("label_rotor")}</span>`;
   const rotorCombo = makeCombobox(rotors.map(r => r.name), value => {
     state.rotor = filteredRotors.find(r => r.name === value) ?? rotors.find(r => r.name === value) ?? null;
-    onChange(state);
+    onChange();
   });
   rotorRow.appendChild(rotorCombo.el);
   div.appendChild(rotorRow);
@@ -314,7 +339,7 @@ function buildSharedSettings(rotors, onChange, saved = {}) {
     filteredRotors = tier === "All" ? rotors : rotors.filter(r => String(r.tier) === tier);
     rotorCombo.setItems(filteredRotors.map(r => r.name));
     state.rotor = filteredRotors[0] ?? null;
-    if (notify) onChange(state);
+    if (notify) onChange();
   }
 
   tierSel.addEventListener("change", refreshRotors);
@@ -327,7 +352,7 @@ function buildSharedSettings(rotors, onChange, saved = {}) {
   state.size = sizes.includes(saved.size) ? saved.size : "Normal";
   const sizeToggle = makeToggle(sizes, val => {
     state.size = val;
-    onChange(state);
+    onChange("size");
   }, state.size);
   sizeRow.appendChild(sizeToggle);
   div.appendChild(sizeRow);
@@ -341,7 +366,7 @@ function buildSharedSettings(rotors, onChange, saved = {}) {
   const dynamoTiers = DYNAMO_TIERS.map(([name]) => name);
   state.dynamoTier = dynamoTiers.includes(saved.dynamoTier) ? saved.dynamoTier : "EV";
   populateSelect(dynamoSel, dynamoTiers, state.dynamoTier);
-  dynamoSel.addEventListener("change", () => { state.dynamoTier = dynamoSel.value; onChange(state); });
+  dynamoSel.addEventListener("change", () => { state.dynamoTier = dynamoSel.value; onChange("dynamoTier"); });
   dynamoRow.appendChild(dynamoSel);
   div.appendChild(dynamoRow);
 
@@ -352,6 +377,11 @@ function buildSharedSettings(rotors, onChange, saved = {}) {
   if (state.rotor) rotorCombo.setValue(state.rotor.name);
   return {
     el: div, state,
+    anchors: { size: sizeRow, dynamoTier: dynamoRow },
+    copySetting(field, source) {
+      if (field === "size") sizeToggle.setValue(state.size = source.size);
+      if (field === "dynamoTier") dynamoSel.value = state.dynamoTier = source.dynamoTier;
+    },
     snapshot: () => ({ rotor: state.rotor?.name, size: state.size, dynamoTier: state.dynamoTier, tier: tierSel.value }),
   };
 }
@@ -373,8 +403,13 @@ function buildSlot(slotsEl, data, calcFn, removable, saved, onChange, id) {
     slot.appendChild(removeBtn);
   }
 
-  const settings = buildSharedSettings(data.rotors, () => turbineCard.recalc(), saved?.settings ?? {});
-  const turbineCard = buildTurbineCard(fuelMap, calcFn, settings.state, saved?.card ?? {}, onChange);
+  const settings = buildSharedSettings(data.rotors, field => turbineCard.recalc(field), saved?.settings ?? {});
+  const turbineCard = buildTurbineCard(fuelMap, calcFn, settings.state, saved?.card ?? {}, field => onChange(slot, field));
+  slot.linkAnchor = field => settings.anchors[field] ?? turbineCard.linkAnchor(field);
+  slot.copySetting = (field, source) => {
+    if (settings.anchors[field]) settings.copySetting(field, source.settings);
+    else turbineCard.copySetting(field, source.card);
+  };
   slot.snapshot = () => ({ settings: settings.snapshot(), card: turbineCard.snapshot() });
   slot.turbine = turbineCard;
 
@@ -395,13 +430,17 @@ function renderDifference(el, left, right) {
   el.replaceChildren(title);
   if (!left || !right) return;
   const sameFlow = left.type === right.type && left.fuel === right.fuel && left.isManual === right.isManual;
+  const sameTier = left.dynamoTier === right.dynamoTier;
+  const voltage = DYNAMO_TIERS.find(([tier]) => tier === left.dynamoTier)?.[1];
+  const hatchCount = result => Math.ceil(Math.max(0, result.output) / voltage);
+  const lifetimeUnit = left.lifetimeUnit === right.lifetimeUnit ? left.lifetimeUnit : LIFETIME_UNITS[3];
   const rows = [
     ["label_flow", sameFlow ? left.flow - right.flow : NaN, left.flowUnit, 2],
     ["result_output", left.output - right.output, "EU/t", 2],
-    ["result_dynamo_hatches", NaN, ""],
+    ["result_dynamo_hatches", sameTier ? hatchCount(left) - hatchCount(right) : NaN, left.dynamoTier],
     ["result_rotor_eff", left.efficiency - right.efficiency, t("card_compare_points"), 1],
     ["result_durability", left.durability - right.durability, ""],
-    ["result_lifetime", (left.lifetime - right.lifetime) / 86400, t("card_compare_days"), 2],
+    ["result_lifetime", (left.lifetime - right.lifetime) * lifetimeUnit.factor, lifetimeUnit.label === "days" ? t("card_compare_days") : lifetimeUnit.label, 2],
   ];
   rows.forEach(([label, delta, unit, decimals = 0]) => {
     const rounded = Number.isFinite(delta) ? Number(delta.toFixed(decimals)) + 0 : NaN;
@@ -453,6 +492,63 @@ function buildTurbineTab(el, data, calcFn, canCompare = false) {
   let comparing = false;
   let restoring = true;
   let nextId = 0;
+  let pair = [];
+  let pairKey = "";
+  let syncing = false;
+  const links = new Set();
+  const linkButtons = new Map();
+
+  if (canCompare) {
+    Object.entries({
+      size: "label_blade_size",
+      dynamoTier: "label_dynamos",
+      fuel: "label_fuel",
+      mode: "label_mode",
+      flow: "label_flow",
+      lifetime: "result_lifetime",
+    }).forEach(([field, label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "card-setting-link";
+      button.textContent = "🔗";
+      button.setAttribute("aria-label", t("card_compare_link") + " " + t(label).replace(/:$/, ""));
+      button.title = button.getAttribute("aria-label");
+      button.addEventListener("click", () => {
+        if (links.delete(field)) update();
+        else {
+          links.add(field);
+          syncSettings(pair[0], pair[1], field);
+          update();
+        }
+      });
+      linkButtons.set(field, button);
+    });
+  }
+
+  function syncSettings(source, target, changed) {
+    const values = source.snapshot();
+    const changesType = changed === "fuel" || changed === "type";
+    if (changesType && links.has("fuel")) target.copySetting("fuel", values);
+    for (const field of links) {
+      if (field !== "fuel" && (field === changed || changesType && field !== "size" && field !== "dynamoTier")) {
+        target.copySetting(field, values);
+      }
+    }
+    syncing = true;
+    try {
+      target.turbine.recalc();
+    } finally {
+      syncing = false;
+    }
+  }
+
+  function onSlotChange(slot, field) {
+    if (syncing) return;
+    if (comparing && pair.includes(slot) && (links.has(field) || field === "type" && links.size)) {
+      syncSettings(slot, pair.find(other => other !== slot), field);
+    }
+    update();
+  }
 
   if (canCompare) {
     el.append(compareBtn, controls);
@@ -472,7 +568,13 @@ function buildTurbineTab(el, data, calcFn, canCompare = false) {
     controls.hidden = difference.hidden = !comparing;
     slotsEl.classList.toggle("is-comparing", comparing);
     slots.forEach(slot => slot.classList.remove("compare-left", "compare-right"));
-    if (!comparing) return;
+    if (!comparing) {
+      pair = [];
+      pairKey = "";
+      links.clear();
+      linkButtons.forEach(button => button.remove());
+      return;
+    }
 
     const ids = slots.map(slot => slot.dataset.compareId);
     const labels = slots.map((slot, index) => `${index + 1}. ${slot.snapshot().settings.rotor ?? "—"}`);
@@ -489,13 +591,24 @@ function buildTurbineTab(el, data, calcFn, canCompare = false) {
 
     const leftSlot = slots[ids.indexOf(left)];
     const rightSlot = slots[ids.indexOf(right)];
+    const nextPairKey = [left, right].sort().join(":");
+    if (nextPairKey !== pairKey) links.clear();
+    pairKey = nextPairKey;
+    pair = [leftSlot, rightSlot];
+    linkButtons.forEach((button, field) => {
+      const anchor = leftSlot.linkAnchor(field);
+      if (button.parentElement !== anchor) anchor.appendChild(button);
+      button.setAttribute("aria-pressed", String(links.has(field)));
+      button.disabled = field === "flow" && !links.has(field) &&
+        leftSlot.turbine.snapshot().activeType !== rightSlot.turbine.snapshot().activeType;
+    });
     leftSlot.classList.add("compare-left");
     rightSlot.classList.add("compare-right");
     renderDifference(difference, leftSlot.turbine.result, rightSlot.turbine.result);
   }
 
   function addSlot(values, removable) {
-    buildSlot(slotsEl, data, calcFn, removable, values, update, nextId++);
+    buildSlot(slotsEl, data, calcFn, removable, values, onSlotChange, nextId++);
   }
 
   (saved.length ? saved : [null]).forEach((values, index) => addSlot(values, index > 0));
