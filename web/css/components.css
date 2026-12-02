@@ -169,6 +169,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
 .result-label { color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .result-value { font-weight: bold; }
 .result-value.green  { color: var(--green); }
+.result-value.red    { color: var(--red); }
 .result-value.yellow { color: var(--yellow); }
 .result-value.cyan   { color: var(--cyan); }
 .result-value.muted   { color: var(--muted); }
@@ -279,6 +280,54 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.card-compare-button { margin-inline-start: 8px; }
+.card-compare-button[aria-pressed="true"] { color: var(--text); border-color: currentColor; }
+.card-compare-controls { margin-top: 8px; }
+.card-compare-controls select { margin-inline-end: 8px; }
+.card-compare-controls button { margin-top: 0; }
+
+#calc-large { container-type: inline-size; }
+
+.calc-slots.is-comparing {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(145px, max-content) minmax(0, max-content);
+}
+.is-comparing .compare-left { grid-column: 1; grid-row: 1; }
+.is-comparing .compare-right { grid-column: 3; grid-row: 1; }
+.is-comparing .card-difference { grid-column: 2; grid-row: 1; align-self: end; }
+.card-difference .result-row { gap: 8px; flex-wrap: wrap; }
+.is-comparing .setting-row { flex-wrap: wrap; }
+
+.card-setting-link {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 5px;
+  background: transparent;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.card-setting-link[aria-pressed="true"] {
+  border-color: var(--cyan);
+  background: var(--card);
+  filter: none;
+  opacity: 1;
+}
+.card-setting-link:disabled { cursor: default; opacity: 0.3; }
+
+@container (max-width: 760px) {
+  .calc-slots.is-comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .is-comparing .compare-right { grid-column: 2; }
+  .is-comparing .card-difference { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@container (max-width: 540px) {
+  .calc-slots.is-comparing { grid-template-columns: minmax(0, 1fr); }
+  .is-comparing .compare-right { grid-column: 1; grid-row: 2; }
+  .is-comparing .card-difference { grid-row: 3; }
 }
 
 .slot-remove-btn {

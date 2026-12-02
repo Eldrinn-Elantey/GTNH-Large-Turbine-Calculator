@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+### Added
+- Compare two cards on the Large Turbines tab and see the difference between their results.
+- Save Large Turbines cards and settings in the browser for each GTNH version.
+
 ## [0.5.2] - 2026-08-23
 
 ### Fixed
